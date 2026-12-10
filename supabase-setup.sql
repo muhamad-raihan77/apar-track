@@ -1,5 +1,6 @@
 -- Jalankan SQL ini di Supabase -> SQL Editor -> New Query
--- Mengatur tabel APAR-Track dengan Row Level Security (RLS) khusus user terautentikasi.
+-- Mengatur tabel APAR-Track dengan Row Level Security (RLS).
+-- Akses diberikan ke role anon (Publishable Key, dipakai aplikasi) dan authenticated.
 
 CREATE TABLE IF NOT EXISTS apar_units (
   id TEXT PRIMARY KEY,
@@ -40,19 +41,24 @@ CREATE TABLE IF NOT EXISTS apar_history (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Cabut akses tulis publik (anon) dan batasi hanya untuk user terautentikasi
-REVOKE ALL ON TABLE public.apar_units FROM anon;
-REVOKE ALL ON TABLE public.apar_history FROM anon;
-
-GRANT USAGE ON SCHEMA public TO authenticated;
-GRANT ALL ON TABLE public.apar_units TO authenticated;
-GRANT ALL ON TABLE public.apar_history TO authenticated;
+-- Aplikasi APAR-Track mengakses database memakai Publishable/Anon Key
+-- (login admin memakai akun lokal, bukan Supabase Auth), sehingga role "anon"
+-- wajib diberi akses agar sinkronisasi database berjalan tanpa error.
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.apar_units TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.apar_history TO anon, authenticated;
 
 ALTER TABLE apar_units ENABLE ROW LEVEL SECURITY;
 ALTER TABLE apar_history ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public full access apar_units" ON apar_units;
+DROP POLICY IF EXISTS "Anon full access apar_units" ON apar_units;
 DROP POLICY IF EXISTS "Authenticated full access apar_units" ON apar_units;
+CREATE POLICY "Anon full access apar_units"
+  ON apar_units FOR ALL
+  TO anon
+  USING (true)
+  WITH CHECK (true);
 CREATE POLICY "Authenticated full access apar_units"
   ON apar_units FOR ALL
   TO authenticated
@@ -60,7 +66,13 @@ CREATE POLICY "Authenticated full access apar_units"
   WITH CHECK (auth.role() = 'authenticated');
 
 DROP POLICY IF EXISTS "Public full access apar_history" ON apar_history;
+DROP POLICY IF EXISTS "Anon full access apar_history" ON apar_history;
 DROP POLICY IF EXISTS "Authenticated full access apar_history" ON apar_history;
+CREATE POLICY "Anon full access apar_history"
+  ON apar_history FOR ALL
+  TO anon
+  USING (true)
+  WITH CHECK (true);
 CREATE POLICY "Authenticated full access apar_history"
   ON apar_history FOR ALL
   TO authenticated
