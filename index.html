@@ -591,26 +591,29 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="apar-nextcheck" class="block text-xs font-medium text-slate-600 mb-1">Pengecekan Selanjutnya</label>
-            <input id="apar-nextcheck" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <label for="apar-lastcheck" class="block text-xs font-medium text-slate-600 mb-1">Pengecekan Terakhir</label>
+            <input id="apar-lastcheck" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label for="apar-nextcheck" class="block text-xs font-medium text-slate-600 mb-1">Pengecekan Selanjutnya (+6 Bln, Otomatis)</label>
+            <input id="apar-nextcheck" type="date" readonly class="w-full px-3 py-2 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-lg cursor-not-allowed" />
           </div>
           <div>
             <label for="apar-refill-last" class="block text-xs font-medium text-slate-600 mb-1">Refill Terakhir</label>
             <input id="apar-refill-last" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
           </div>
           <div>
-            <label for="apar-refill-next" class="block text-xs font-medium text-slate-600 mb-1">Refill Selanjutnya</label>
-            <input id="apar-refill-next" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <label for="apar-refill-next" class="block text-xs font-medium text-slate-600 mb-1">Refill Selanjutnya (+5 Thn, Otomatis)</label>
+            <input id="apar-refill-next" type="date" readonly class="w-full px-3 py-2 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-lg cursor-not-allowed" />
           </div>
           <div>
             <label for="apar-hydro-last" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Terakhir</label>
             <input id="apar-hydro-last" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
           </div>
-        </div>
-
-        <div>
-          <label for="apar-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya</label>
-          <input id="apar-hydro-next" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <div>
+            <label for="apar-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya (+5 Thn, Otomatis)</label>
+            <input id="apar-hydro-next" type="date" readonly class="w-full px-3 py-2 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-lg cursor-not-allowed" />
+          </div>
         </div>
 
         <div id="apar-form-error" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
@@ -700,21 +703,21 @@
           </div>
         </div>
 
-        <!-- Jadwal Pengecekan, Refill, Hydrotest (Bisa diubah Admin saat cek) -->
+        <!-- Jadwal Pengecekan (+6 Bln), Refill (+5 Thn), Hydrotest (+5 Thn) Otomatis -->
         <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
-          <p class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Update Jadwal Unit (Otomatis tampil saat di-scan User)</p>
+          <p class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Jadwal Otomatis (Sinkron ke Scan User)</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label for="insp-nextcheck" class="block text-xs font-medium text-slate-600 mb-1">Pengecekan Selanjutnya</label>
-              <input id="insp-nextcheck" type="date" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <label for="insp-nextcheck" class="block text-xs font-medium text-slate-600 mb-1">Pengecekan Selanjutnya (+6 Bln, Otomatis)</label>
+              <input id="insp-nextcheck" type="date" readonly class="w-full px-2.5 py-1.5 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-md cursor-not-allowed" />
             </div>
             <div>
               <label for="insp-refill-last" class="block text-xs font-medium text-slate-600 mb-1">Refill Terakhir</label>
               <input id="insp-refill-last" type="date" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
             <div>
-              <label for="insp-refill-next" class="block text-xs font-medium text-slate-600 mb-1">Refill Selanjutnya</label>
-              <input id="insp-refill-next" type="date" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <label for="insp-refill-next" class="block text-xs font-medium text-slate-600 mb-1">Refill Selanjutnya (+5 Thn, Otomatis)</label>
+              <input id="insp-refill-next" type="date" readonly class="w-full px-2.5 py-1.5 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-md cursor-not-allowed" />
             </div>
             <div>
               <label for="insp-hydro-last" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Terakhir</label>
@@ -722,8 +725,8 @@
             </div>
           </div>
           <div>
-            <label for="insp-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya</label>
-            <input id="insp-hydro-next" type="date" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <label for="insp-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya (+5 Thn, Otomatis)</label>
+            <input id="insp-hydro-next" type="date" readonly class="w-full px-2.5 py-1.5 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-md cursor-not-allowed" />
           </div>
         </div>
 

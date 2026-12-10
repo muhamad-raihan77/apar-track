@@ -848,6 +848,42 @@
 
   // ==================== CRUD MASTER APAR ====================
 
+  function addMonthsToDateStr(dateStr, months) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return "";
+    const [y, m, d] = dateStr.slice(0, 10).split("-").map(Number);
+    const dt = new Date(y, m - 1 + months, d);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+
+  function addYearsToDateStr(dateStr, years) {
+    return addMonthsToDateStr(dateStr, years * 12);
+  }
+
+  function syncAparModalAutoDates() {
+    const lastCheckVal = document.getElementById("apar-lastcheck").value;
+    const refillLastVal = document.getElementById("apar-refill-last").value;
+    const hydroLastVal = document.getElementById("apar-hydro-last").value;
+
+    document.getElementById("apar-nextcheck").value = addMonthsToDateStr(lastCheckVal, 6);
+    document.getElementById("apar-refill-next").value = addYearsToDateStr(refillLastVal, 5);
+    document.getElementById("apar-hydro-next").value = addYearsToDateStr(hydroLastVal, 5);
+  }
+
+  function syncInspModalAutoDates() {
+    const refillLastVal = document.getElementById("insp-refill-last").value;
+    const hydroLastVal = document.getElementById("insp-hydro-last").value;
+
+    document.getElementById("insp-refill-next").value = addYearsToDateStr(refillLastVal, 5);
+    document.getElementById("insp-hydro-next").value = addYearsToDateStr(hydroLastVal, 5);
+  }
+
+  document.getElementById("apar-lastcheck").addEventListener("input", syncAparModalAutoDates);
+  document.getElementById("apar-refill-last").addEventListener("input", syncAparModalAutoDates);
+  document.getElementById("apar-hydro-last").addEventListener("input", syncAparModalAutoDates);
+  document.getElementById("insp-refill-last").addEventListener("input", syncInspModalAutoDates);
+  document.getElementById("insp-hydro-last").addEventListener("input", syncInspModalAutoDates);
+
   function openAparModal(unit = null) {
     aparFormError.classList.add("hidden");
     aparForm.reset();
@@ -862,11 +898,13 @@
       document.getElementById("apar-jenis").value = unit.jenis;
       document.getElementById("apar-kapasitas").value = unit.kapasitas;
       document.getElementById("apar-expired").value = unit.expiredDate;
-      document.getElementById("apar-nextcheck").value = unit.nextCheck && unit.nextCheck !== "-" ? unit.nextCheck : "";
-      document.getElementById("apar-refill-last").value = unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
-      document.getElementById("apar-refill-next").value = unit.refillSelanjutnya && unit.refillSelanjutnya !== "-" ? unit.refillSelanjutnya : "";
-      document.getElementById("apar-hydro-last").value = unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
-      document.getElementById("apar-hydro-next").value = unit.hydrotestSelanjutnya && unit.hydrotestSelanjutnya !== "-" ? unit.hydrotestSelanjutnya : "";
+      document.getElementById("apar-lastcheck").value =
+        unit.lastCheck && /^\d{4}-\d{2}-\d{2}/.test(unit.lastCheck) ? unit.lastCheck.slice(0, 10) : "";
+      document.getElementById("apar-refill-last").value =
+        unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
+      document.getElementById("apar-hydro-last").value =
+        unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
+      syncAparModalAutoDates();
     } else {
       aparModalTitle.textContent = "Tambah Data APAR";
       document.getElementById("apar-edit-id").value = "";
@@ -896,11 +934,12 @@
     const jenis = document.getElementById("apar-jenis").value;
     const kapasitas = document.getElementById("apar-kapasitas").value.trim();
     const expiredDate = document.getElementById("apar-expired").value;
-    const nextCheck = document.getElementById("apar-nextcheck").value || "-";
+    const lastCheckDate = document.getElementById("apar-lastcheck").value;
+    const nextCheck = lastCheckDate ? addMonthsToDateStr(lastCheckDate, 6) : "-";
     const refillTerakhir = document.getElementById("apar-refill-last").value || "-";
-    const refillSelanjutnya = document.getElementById("apar-refill-next").value || expiredDate || "-";
+    const refillSelanjutnya = refillTerakhir !== "-" ? addYearsToDateStr(refillTerakhir, 5) : "-";
     const hydrotestTerakhir = document.getElementById("apar-hydro-last").value || "-";
-    const hydrotestSelanjutnya = document.getElementById("apar-hydro-next").value || "-";
+    const hydrotestSelanjutnya = hydrotestTerakhir !== "-" ? addYearsToDateStr(hydrotestTerakhir, 5) : "-";
 
     const duplicate = aparUnits.find(
       (u) => u.kode.toUpperCase() === kode && u.id !== editId
@@ -915,6 +954,10 @@
     if (editId) {
       const idx = aparUnits.findIndex((u) => u.id === editId);
       if (idx !== -1) {
+        const prevLastCheck = aparUnits[idx].lastCheck;
+        const resolvedLastCheck = lastCheckDate
+          ? (prevLastCheck && prevLastCheck.startsWith(lastCheckDate) ? prevLastCheck : lastCheckDate)
+          : prevLastCheck;
         aparUnits[idx] = {
           ...aparUnits[idx],
           kode,
@@ -924,6 +967,7 @@
           jenis,
           kapasitas,
           expiredDate,
+          lastCheck: resolvedLastCheck,
           nextCheck,
           refillTerakhir,
           refillSelanjutnya,
@@ -943,14 +987,14 @@
         jenis,
         kapasitas,
         expiredDate,
-        status: "Belum Diperiksa",
-        lastCheck: "-",
+        status: lastCheckDate ? "Layak" : "Belum Diperiksa",
+        lastCheck: lastCheckDate || "-",
         nextCheck,
         refillTerakhir,
         refillSelanjutnya,
         hydrotestTerakhir,
         hydrotestSelanjutnya,
-        inspector: "-"
+        inspector: lastCheckDate && currentAdmin ? currentAdmin.name : "-"
       };
       aparUnits.push(savedUnit);
       showToast(`Unit ${kode} ditambahkan & QR Code dibuat.`);
@@ -1154,20 +1198,13 @@
     document.querySelector('input[name="insp-status"][value="Layak"]').checked = true;
     document.getElementById("insp-catatan").value = "";
 
-    const defaultNext = new Date();
-    defaultNext.setMonth(defaultNext.getMonth() + 6);
-    const defaultNextStr = defaultNext.toISOString().slice(0, 10);
-
-    document.getElementById("insp-nextcheck").value =
-      unit.nextCheck && unit.nextCheck !== "-" ? unit.nextCheck : defaultNextStr;
+    const todayStr = formatTimestamp(new Date()).slice(0, 10);
+    document.getElementById("insp-nextcheck").value = addMonthsToDateStr(todayStr, 6);
     document.getElementById("insp-refill-last").value =
       unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
-    document.getElementById("insp-refill-next").value =
-      unit.refillSelanjutnya && unit.refillSelanjutnya !== "-" ? unit.refillSelanjutnya : "";
     document.getElementById("insp-hydro-last").value =
       unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
-    document.getElementById("insp-hydro-next").value =
-      unit.hydrotestSelanjutnya && unit.hydrotestSelanjutnya !== "-" ? unit.hydrotestSelanjutnya : "";
+    syncInspModalAutoDates();
 
     inspectionModal.classList.remove("hidden");
     return true;
@@ -1195,24 +1232,26 @@
     const catatan = document.getElementById("insp-catatan").value.trim() || "-";
     const now = new Date();
     const nowStr = formatTimestamp(now);
-    const nextSixMonths = new Date(now);
-    nextSixMonths.setMonth(nextSixMonths.getMonth() + 6);
-    const nextCheckStr =
-      document.getElementById("insp-nextcheck").value || nextSixMonths.toISOString().slice(0, 10);
+    const todayStr = nowStr.slice(0, 10);
+    const nextCheckStr = addMonthsToDateStr(todayStr, 6);
     const refillLastVal = document.getElementById("insp-refill-last").value;
-    const refillNextVal = document.getElementById("insp-refill-next").value;
+    const refillNextVal = refillLastVal ? addYearsToDateStr(refillLastVal, 5) : "";
     const hydroLastVal = document.getElementById("insp-hydro-last").value;
-    const hydroNextVal = document.getElementById("insp-hydro-next").value;
+    const hydroNextVal = hydroLastVal ? addYearsToDateStr(hydroLastVal, 5) : "";
     const inspectorName = currentAdmin ? currentAdmin.name : "Admin";
 
     // Update master unit
     aparUnits[unitIdx].status = statusAkhir;
     aparUnits[unitIdx].lastCheck = nowStr;
     aparUnits[unitIdx].nextCheck = nextCheckStr;
-    if (refillLastVal) aparUnits[unitIdx].refillTerakhir = refillLastVal;
-    if (refillNextVal) aparUnits[unitIdx].refillSelanjutnya = refillNextVal;
-    if (hydroLastVal) aparUnits[unitIdx].hydrotestTerakhir = hydroLastVal;
-    if (hydroNextVal) aparUnits[unitIdx].hydrotestSelanjutnya = hydroNextVal;
+    if (refillLastVal) {
+      aparUnits[unitIdx].refillTerakhir = refillLastVal;
+      aparUnits[unitIdx].refillSelanjutnya = refillNextVal;
+    }
+    if (hydroLastVal) {
+      aparUnits[unitIdx].hydrotestTerakhir = hydroLastVal;
+      aparUnits[unitIdx].hydrotestSelanjutnya = hydroNextVal;
+    }
     aparUnits[unitIdx].inspector = inspectorName;
     saveUnits();
 

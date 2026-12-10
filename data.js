@@ -34,7 +34,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "2026-12-01 08:30",
     nextCheck: "2027-06-01",
     refillTerakhir: "2026-05-15",
-    refillSelanjutnya: "2027-05-15",
+    refillSelanjutnya: "2031-05-15",
     hydrotestTerakhir: "2022-05-15",
     hydrotestSelanjutnya: "2027-05-15",
     inspector: "Admin 1"
@@ -70,7 +70,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "-",
     nextCheck: "2027-02-20",
     refillTerakhir: "2026-08-20",
-    refillSelanjutnya: "2027-08-20",
+    refillSelanjutnya: "2031-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
@@ -88,7 +88,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "-",
     nextCheck: "2027-02-20",
     refillTerakhir: "2026-08-20",
-    refillSelanjutnya: "2027-08-20",
+    refillSelanjutnya: "2031-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
@@ -106,7 +106,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "2026-11-28 14:10",
     nextCheck: "2026-12-15",
     refillTerakhir: "2025-08-20",
-    refillSelanjutnya: "2026-12-15",
+    refillSelanjutnya: "2030-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "Admin 2"
@@ -142,7 +142,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "-",
     nextCheck: "2027-02-20",
     refillTerakhir: "2026-08-20",
-    refillSelanjutnya: "2027-08-20",
+    refillSelanjutnya: "2031-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
@@ -160,7 +160,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "2026-12-03 10:05",
     nextCheck: "2027-06-03",
     refillTerakhir: "2026-09-12",
-    refillSelanjutnya: "2027-09-12",
+    refillSelanjutnya: "2031-09-12",
     hydrotestTerakhir: "2022-09-12",
     hydrotestSelanjutnya: "2027-09-12",
     inspector: "Admin 1"
@@ -178,7 +178,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "-",
     nextCheck: "2027-02-20",
     refillTerakhir: "2026-08-20",
-    refillSelanjutnya: "2027-08-20",
+    refillSelanjutnya: "2031-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
@@ -196,7 +196,7 @@ const INITIAL_APAR_DATA = [
     lastCheck: "-",
     nextCheck: "2027-02-20",
     refillTerakhir: "2026-08-20",
-    refillSelanjutnya: "2027-08-20",
+    refillSelanjutnya: "2031-08-20",
     hydrotestTerakhir: "2022-08-20",
     hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
