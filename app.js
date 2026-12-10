@@ -156,6 +156,11 @@
       expiredDate: r.expired_date,
       status: r.status,
       lastCheck: r.last_check,
+      nextCheck: r.next_check || "-",
+      refillTerakhir: r.refill_terakhir || "-",
+      refillSelanjutnya: r.refill_selanjutnya || "-",
+      hydrotestTerakhir: r.hydrotest_terakhir || "-",
+      hydrotestSelanjutnya: r.hydrotest_selanjutnya || "-",
       inspector: r.inspector
     };
   }
@@ -172,6 +177,11 @@
       expired_date: u.expiredDate,
       status: u.status,
       last_check: u.lastCheck,
+      next_check: u.nextCheck || "-",
+      refill_terakhir: u.refillTerakhir || "-",
+      refill_selanjutnya: u.refillSelanjutnya || "-",
+      hydrotest_terakhir: u.hydrotestTerakhir || "-",
+      hydrotest_selanjutnya: u.hydrotestSelanjutnya || "-",
       inspector: u.inspector
     };
   }
@@ -447,9 +457,13 @@
       document.getElementById("pub-factory").textContent = unit.factory;
       document.getElementById("pub-jenis").textContent = unit.jenis;
       document.getElementById("pub-kapasitas").textContent = unit.kapasitas;
-      document.getElementById("pub-expired").textContent = unit.expiredDate;
-      document.getElementById("pub-lastcheck").textContent = unit.lastCheck;
-      document.getElementById("pub-inspector").textContent = unit.inspector;
+      document.getElementById("pub-inspector").textContent = unit.inspector || "-";
+      document.getElementById("pub-lastcheck").textContent = unit.lastCheck || "-";
+      document.getElementById("pub-nextcheck").textContent = unit.nextCheck || "-";
+      document.getElementById("pub-refill-last").textContent = unit.refillTerakhir || "-";
+      document.getElementById("pub-refill-next").textContent = unit.refillSelanjutnya || unit.expiredDate || "-";
+      document.getElementById("pub-hydro-last").textContent = unit.hydrotestTerakhir || "-";
+      document.getElementById("pub-hydro-next").textContent = unit.hydrotestSelanjutnya || "-";
 
       const statusEl = document.getElementById("pub-status");
       statusEl.textContent = unit.status;
@@ -839,6 +853,11 @@
       document.getElementById("apar-jenis").value = unit.jenis;
       document.getElementById("apar-kapasitas").value = unit.kapasitas;
       document.getElementById("apar-expired").value = unit.expiredDate;
+      document.getElementById("apar-nextcheck").value = unit.nextCheck && unit.nextCheck !== "-" ? unit.nextCheck : "";
+      document.getElementById("apar-refill-last").value = unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
+      document.getElementById("apar-refill-next").value = unit.refillSelanjutnya && unit.refillSelanjutnya !== "-" ? unit.refillSelanjutnya : "";
+      document.getElementById("apar-hydro-last").value = unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
+      document.getElementById("apar-hydro-next").value = unit.hydrotestSelanjutnya && unit.hydrotestSelanjutnya !== "-" ? unit.hydrotestSelanjutnya : "";
     } else {
       aparModalTitle.textContent = "Tambah Data APAR";
       document.getElementById("apar-edit-id").value = "";
@@ -868,6 +887,11 @@
     const jenis = document.getElementById("apar-jenis").value;
     const kapasitas = document.getElementById("apar-kapasitas").value.trim();
     const expiredDate = document.getElementById("apar-expired").value;
+    const nextCheck = document.getElementById("apar-nextcheck").value || "-";
+    const refillTerakhir = document.getElementById("apar-refill-last").value || "-";
+    const refillSelanjutnya = document.getElementById("apar-refill-next").value || expiredDate || "-";
+    const hydrotestTerakhir = document.getElementById("apar-hydro-last").value || "-";
+    const hydrotestSelanjutnya = document.getElementById("apar-hydro-next").value || "-";
 
     const duplicate = aparUnits.find(
       (u) => u.kode.toUpperCase() === kode && u.id !== editId
@@ -890,7 +914,12 @@
           noApk,
           jenis,
           kapasitas,
-          expiredDate
+          expiredDate,
+          nextCheck,
+          refillTerakhir,
+          refillSelanjutnya,
+          hydrotestTerakhir,
+          hydrotestSelanjutnya
         };
         savedUnit = aparUnits[idx];
       }
@@ -907,6 +936,11 @@
         expiredDate,
         status: "Belum Diperiksa",
         lastCheck: "-",
+        nextCheck,
+        refillTerakhir,
+        refillSelanjutnya,
+        hydrotestTerakhir,
+        hydrotestSelanjutnya,
         inspector: "-"
       };
       aparUnits.push(savedUnit);
@@ -1135,12 +1169,17 @@
 
     const statusAkhir = document.querySelector('input[name="insp-status"]:checked').value;
     const catatan = document.getElementById("insp-catatan").value.trim() || "-";
-    const nowStr = formatTimestamp(new Date());
+    const now = new Date();
+    const nowStr = formatTimestamp(now);
+    const nextSixMonths = new Date(now);
+    nextSixMonths.setMonth(nextSixMonths.getMonth() + 6);
+    const nextCheckStr = nextSixMonths.toISOString().slice(0, 10);
     const inspectorName = currentAdmin ? currentAdmin.name : "Admin";
 
     // Update master unit
     aparUnits[unitIdx].status = statusAkhir;
     aparUnits[unitIdx].lastCheck = nowStr;
+    aparUnits[unitIdx].nextCheck = nextCheckStr;
     aparUnits[unitIdx].inspector = inspectorName;
     saveUnits();
 

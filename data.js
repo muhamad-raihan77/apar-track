@@ -32,6 +32,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-05-15",
     status: "Layak",
     lastCheck: "2026-12-01 08:30",
+    nextCheck: "2027-06-01",
+    refillTerakhir: "2026-05-15",
+    refillSelanjutnya: "2027-05-15",
+    hydrotestTerakhir: "2022-05-15",
+    hydrotestSelanjutnya: "2027-05-15",
     inspector: "Admin 1"
   },
   {
@@ -45,6 +50,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-08-20",
     status: "Layak",
     lastCheck: "2026-12-01 08:45",
+    nextCheck: "2027-06-01",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2031-08-20",
+    hydrotestTerakhir: "2026-08-20",
+    hydrotestSelanjutnya: "2031-08-20",
     inspector: "Admin 1"
   },
   {
@@ -58,6 +68,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-08-20",
     status: "Belum Diperiksa",
     lastCheck: "-",
+    nextCheck: "2027-02-20",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2027-08-20",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
   },
   {
@@ -71,6 +86,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-08-20",
     status: "Belum Diperiksa",
     lastCheck: "-",
+    nextCheck: "2027-02-20",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2027-08-20",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
   },
   {
@@ -84,6 +104,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-08-20",
     status: "Perlu Isi Ulang",
     lastCheck: "2026-11-28 14:10",
+    nextCheck: "2026-12-15",
+    refillTerakhir: "2025-08-20",
+    refillSelanjutnya: "2026-12-15",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "Admin 2"
   },
   {
@@ -97,6 +122,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-06-10",
     status: "Layak",
     lastCheck: "2026-12-02 09:15",
+    nextCheck: "2027-06-02",
+    refillTerakhir: "2026-06-10",
+    refillSelanjutnya: "2031-06-10",
+    hydrotestTerakhir: "2026-06-10",
+    hydrotestSelanjutnya: "2031-06-10",
     inspector: "Admin 2"
   },
   {
@@ -110,6 +140,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-09-12",
     status: "Belum Diperiksa",
     lastCheck: "-",
+    nextCheck: "2027-02-20",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2027-08-20",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
   },
   {
@@ -123,6 +158,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-09-12",
     status: "Layak",
     lastCheck: "2026-12-03 10:05",
+    nextCheck: "2027-06-03",
+    refillTerakhir: "2026-09-12",
+    refillSelanjutnya: "2027-09-12",
+    hydrotestTerakhir: "2022-09-12",
+    hydrotestSelanjutnya: "2027-09-12",
     inspector: "Admin 1"
   },
   {
@@ -136,6 +176,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-09-12",
     status: "Belum Diperiksa",
     lastCheck: "-",
+    nextCheck: "2027-02-20",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2027-08-20",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
   },
   {
@@ -149,6 +194,11 @@ const INITIAL_APAR_DATA = [
     expiredDate: "2027-09-12",
     status: "Belum Diperiksa",
     lastCheck: "-",
+    nextCheck: "2027-02-20",
+    refillTerakhir: "2026-08-20",
+    refillSelanjutnya: "2027-08-20",
+    hydrotestTerakhir: "2022-08-20",
+    hydrotestSelanjutnya: "2027-08-20",
     inspector: "-"
   }
 ];

@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS apar_units (
   expired_date TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'Belum Diperiksa',
   last_check TEXT NOT NULL DEFAULT '-',
+  next_check TEXT NOT NULL DEFAULT '-',
+  refill_terakhir TEXT NOT NULL DEFAULT '-',
+  refill_selanjutnya TEXT NOT NULL DEFAULT '-',
+  hydrotest_terakhir TEXT NOT NULL DEFAULT '-',
+  hydrotest_selanjutnya TEXT NOT NULL DEFAULT '-',
   inspector TEXT NOT NULL DEFAULT '-',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
