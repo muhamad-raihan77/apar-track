@@ -229,6 +229,16 @@
     };
   }
 
+  function handleCloudError(err, defaultMsg) {
+    console.error("Cloud error:", err);
+    const msg = String(err && err.message ? err.message : "");
+    if (msg.includes("PGRST205") || msg.includes("404")) {
+      showToast("Tabel Supabase belum dibuat. Jalankan supabase-setup.sql di SQL Editor.");
+    } else {
+      showToast(defaultMsg);
+    }
+  }
+
   async function syncFromCloud() {
     if (!isCloudEnabled()) return;
     try {
@@ -258,8 +268,7 @@
       saveHistory();
       renderAll();
     } catch (err) {
-      console.error("Cloud sync error:", err);
-      showToast("Gagal sinkronisasi database cloud, memakai data lokal.");
+      handleCloudError(err, "Gagal sinkronisasi database cloud, memakai data lokal.");
     }
   }
 
@@ -272,8 +281,7 @@
         body: JSON.stringify(mapUnitToDb(unit))
       });
     } catch (err) {
-      console.error("Cloud upsert unit error:", err);
-      showToast("Gagal simpan unit ke cloud database.");
+      handleCloudError(err, "Gagal simpan unit ke cloud database.");
     }
   }
 
@@ -284,8 +292,7 @@
         method: "DELETE"
       });
     } catch (err) {
-      console.error("Cloud delete unit error:", err);
-      showToast("Gagal hapus unit di cloud database.");
+      handleCloudError(err, "Gagal hapus unit di cloud database.");
     }
   }
 
@@ -298,8 +305,7 @@
         body: JSON.stringify(mapHistoryToDb(record))
       });
     } catch (err) {
-      console.error("Cloud insert history error:", err);
-      showToast("Gagal simpan riwayat ke cloud database.");
+      handleCloudError(err, "Gagal simpan riwayat ke cloud database.");
     }
   }
 
@@ -1148,6 +1154,21 @@
     document.querySelector('input[name="insp-status"][value="Layak"]').checked = true;
     document.getElementById("insp-catatan").value = "";
 
+    const defaultNext = new Date();
+    defaultNext.setMonth(defaultNext.getMonth() + 6);
+    const defaultNextStr = defaultNext.toISOString().slice(0, 10);
+
+    document.getElementById("insp-nextcheck").value =
+      unit.nextCheck && unit.nextCheck !== "-" ? unit.nextCheck : defaultNextStr;
+    document.getElementById("insp-refill-last").value =
+      unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
+    document.getElementById("insp-refill-next").value =
+      unit.refillSelanjutnya && unit.refillSelanjutnya !== "-" ? unit.refillSelanjutnya : "";
+    document.getElementById("insp-hydro-last").value =
+      unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
+    document.getElementById("insp-hydro-next").value =
+      unit.hydrotestSelanjutnya && unit.hydrotestSelanjutnya !== "-" ? unit.hydrotestSelanjutnya : "";
+
     inspectionModal.classList.remove("hidden");
     return true;
   }
@@ -1176,13 +1197,22 @@
     const nowStr = formatTimestamp(now);
     const nextSixMonths = new Date(now);
     nextSixMonths.setMonth(nextSixMonths.getMonth() + 6);
-    const nextCheckStr = nextSixMonths.toISOString().slice(0, 10);
+    const nextCheckStr =
+      document.getElementById("insp-nextcheck").value || nextSixMonths.toISOString().slice(0, 10);
+    const refillLastVal = document.getElementById("insp-refill-last").value;
+    const refillNextVal = document.getElementById("insp-refill-next").value;
+    const hydroLastVal = document.getElementById("insp-hydro-last").value;
+    const hydroNextVal = document.getElementById("insp-hydro-next").value;
     const inspectorName = currentAdmin ? currentAdmin.name : "Admin";
 
     // Update master unit
     aparUnits[unitIdx].status = statusAkhir;
     aparUnits[unitIdx].lastCheck = nowStr;
     aparUnits[unitIdx].nextCheck = nextCheckStr;
+    if (refillLastVal) aparUnits[unitIdx].refillTerakhir = refillLastVal;
+    if (refillNextVal) aparUnits[unitIdx].refillSelanjutnya = refillNextVal;
+    if (hydroLastVal) aparUnits[unitIdx].hydrotestTerakhir = hydroLastVal;
+    if (hydroNextVal) aparUnits[unitIdx].hydrotestSelanjutnya = hydroNextVal;
     aparUnits[unitIdx].inspector = inspectorName;
     saveUnits();
 
