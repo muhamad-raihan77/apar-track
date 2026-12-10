@@ -127,14 +127,17 @@
   async function cloudFetch(path, options = {}) {
     const baseUrl = getSupabaseBaseUrl();
     const key = SUPABASE_CONFIG.anonKey.trim();
+    const headers = {
+      apikey: key,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    };
+    if (key.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${key}`;
+    }
     const res = await fetch(`${baseUrl}/rest/v1/${path}`, {
       ...options,
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      }
+      headers
     });
     if (!res.ok) {
       const errText = await res.text();

@@ -3,8 +3,8 @@
 // Opsional: Isi URL & Anon Key Supabase jika ingin database sinkron antar Laptop, Android & iPhone.
 // Jika dibiarkan kosong (""), aplikasi otomatis menggunakan localStorage browser.
 const SUPABASE_CONFIG = {
-  url: "",
-  anonKey: ""
+  url: "https://REDACTED_REF.supabase.co",
+  anonKey: "REDACTED_KEY"
 };
 
 const ADMIN_ACCOUNTS = [
