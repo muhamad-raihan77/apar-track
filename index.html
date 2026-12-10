@@ -95,8 +95,8 @@
             <div id="pub-kapasitas" class="col-span-2 px-3 py-2 font-semibold text-slate-800">-</div>
           </div>
           <div class="grid grid-cols-3">
-            <div class="bg-slate-50 px-3 py-2 font-medium text-slate-600 border-r border-slate-200">Pemeriksa</div>
-            <div id="pub-inspector" class="col-span-2 px-3 py-2 font-medium text-slate-800">-</div>
+            <div class="bg-slate-50 px-3 py-2 font-medium text-slate-600 border-r border-slate-200">Petugas Pengecekan</div>
+            <div id="pub-inspector" class="col-span-2 px-3 py-2 font-semibold text-slate-800">-</div>
           </div>
         </div>
 
@@ -614,6 +614,10 @@
             <label for="apar-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya (+5 Thn, Otomatis)</label>
             <input id="apar-hydro-next" type="date" readonly class="w-full px-3 py-2 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-lg cursor-not-allowed" />
           </div>
+          <div class="sm:col-span-2">
+            <label for="apar-petugas" class="block text-xs font-medium text-slate-600 mb-1">Nama Petugas Pengecekan</label>
+            <input id="apar-petugas" type="text" placeholder="Contoh: Budi / Admin 1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
         </div>
 
         <div id="apar-form-error" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
@@ -728,6 +732,12 @@
             <label for="insp-hydro-next" class="block text-xs font-medium text-slate-600 mb-1">Hydrotest Selanjutnya (+5 Thn, Otomatis)</label>
             <input id="insp-hydro-next" type="date" readonly class="w-full px-2.5 py-1.5 text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-md cursor-not-allowed" />
           </div>
+        </div>
+
+        <!-- Nama Petugas Pengecekan -->
+        <div>
+          <label for="insp-petugas" class="block text-sm font-semibold text-slate-800 mb-1">Nama Petugas Pengecekan</label>
+          <input id="insp-petugas" type="text" required placeholder="Masukkan nama petugas pengecekan..." class="w-full px-3.5 py-2.5 text-sm sm:text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
         </div>
 
         <!-- Catatan Opsional -->

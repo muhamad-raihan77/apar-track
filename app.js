@@ -10,11 +10,15 @@
   };
 
   const CHECKLIST_ITEMS = [
-    { key: "tekanan", label: "Tekanan (Pressure Gauge)" },
-    { key: "segelPin", label: "Segel & Pin Pengaman" },
-    { key: "selangNozzle", label: "Selang & Nozzle" },
-    { key: "fisikTabung", label: "Fisik Tabung (Korosi / Penyok)" },
-    { key: "rambu", label: "Rambu & Label APAR" }
+    { key: "pressureGauge", label: "Pressure Gauge (indikator tekanan)" },
+    { key: "fisikTabung", label: "Fisik tabung" },
+    { key: "pinSegel", label: "Pin/segel" },
+    { key: "segelNozzle", label: "Segel nozzle" },
+    { key: "selangHose", label: "Selang/hose" },
+    { key: "nozzle", label: "Nozzle" },
+    { key: "co2Berat", label: "CO2 Berat Tidak berkurang 10%" },
+    { key: "powderGumpal", label: "Powder Tidak Gumpal" },
+    { key: "powderBerat", label: "Powder Berat Tidak berkurang 10%" }
   ];
 
   // State
@@ -791,13 +795,15 @@
 
     inspectionHistory.forEach((item) => {
       const badgeClass = getStatusBadgeClass(item.statusAkhir);
-      const checklistSummary = [
-        `Tekanan: ${item.tekanan}`,
-        `Segel: ${item.segelPin}`,
-        `Selang: ${item.selangNozzle}`,
-        `Tabung: ${item.fisikTabung}`,
-        `Rambu: ${item.rambu}`
-      ].join(" | ");
+      const checklistSummary = String(item.tekanan || "").includes(":")
+        ? [item.tekanan, item.fisikTabung, item.segelPin, item.selangNozzle, item.rambu].join(" | ")
+        : [
+            `Tekanan: ${item.tekanan}`,
+            `Segel: ${item.segelPin}`,
+            `Selang: ${item.selangNozzle}`,
+            `Tabung: ${item.fisikTabung}`,
+            `Rambu: ${item.rambu}`
+          ].join(" | ");
 
       // Desktop Row
       const tr = document.createElement("tr");
@@ -904,6 +910,8 @@
         unit.refillTerakhir && unit.refillTerakhir !== "-" ? unit.refillTerakhir : "";
       document.getElementById("apar-hydro-last").value =
         unit.hydrotestTerakhir && unit.hydrotestTerakhir !== "-" ? unit.hydrotestTerakhir : "";
+      document.getElementById("apar-petugas").value =
+        unit.inspector && unit.inspector !== "-" ? unit.inspector : "";
       syncAparModalAutoDates();
     } else {
       aparModalTitle.textContent = "Tambah Data APAR";
@@ -911,6 +919,7 @@
       document.getElementById("apar-kode").value = generateNextKode();
       document.getElementById("apar-factory").value = "Karawang";
       document.getElementById("apar-kapasitas").value = "6 Kg";
+      document.getElementById("apar-petugas").value = currentAdmin ? currentAdmin.name : "";
     }
 
     aparModal.classList.remove("hidden");
@@ -940,6 +949,7 @@
     const refillSelanjutnya = refillTerakhir !== "-" ? addYearsToDateStr(refillTerakhir, 5) : "-";
     const hydrotestTerakhir = document.getElementById("apar-hydro-last").value || "-";
     const hydrotestSelanjutnya = hydrotestTerakhir !== "-" ? addYearsToDateStr(hydrotestTerakhir, 5) : "-";
+    const petugasInput = document.getElementById("apar-petugas").value.trim();
 
     const duplicate = aparUnits.find(
       (u) => u.kode.toUpperCase() === kode && u.id !== editId
@@ -972,7 +982,8 @@
           refillTerakhir,
           refillSelanjutnya,
           hydrotestTerakhir,
-          hydrotestSelanjutnya
+          hydrotestSelanjutnya,
+          inspector: petugasInput || aparUnits[idx].inspector || "-"
         };
         savedUnit = aparUnits[idx];
       }
@@ -994,7 +1005,7 @@
         refillSelanjutnya,
         hydrotestTerakhir,
         hydrotestSelanjutnya,
-        inspector: lastCheckDate && currentAdmin ? currentAdmin.name : "-"
+        inspector: petugasInput || (lastCheckDate && currentAdmin ? currentAdmin.name : "-")
       };
       aparUnits.push(savedUnit);
       showToast(`Unit ${kode} ditambahkan & QR Code dibuat.`);
@@ -1159,17 +1170,17 @@
       row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white";
       row.innerHTML = `
         <span class="text-sm font-medium text-slate-800">${escapeHtml(item.label)}</span>
-        <div class="grid grid-cols-2 gap-2 sm:w-44 shrink-0">
+        <div class="grid grid-cols-2 gap-2 sm:w-52 shrink-0">
           <label class="cursor-pointer">
-            <input type="radio" name="chk-${item.key}" value="Baik" class="peer sr-only" checked />
+            <input type="radio" name="chk-${item.key}" value="OK" class="peer sr-only" checked />
             <div class="py-2 px-3 text-center text-xs sm:text-sm font-semibold rounded-md border border-slate-300 text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600">
-              Baik
+              OK
             </div>
           </label>
           <label class="cursor-pointer">
-            <input type="radio" name="chk-${item.key}" value="Tidak" class="peer sr-only" />
+            <input type="radio" name="chk-${item.key}" value="PERBAIKAN" class="peer sr-only" />
             <div class="py-2 px-3 text-center text-xs sm:text-sm font-semibold rounded-md border border-slate-300 text-slate-600 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600">
-              Tidak
+              PERBAIKAN
             </div>
           </label>
         </div>
@@ -1197,6 +1208,8 @@
     buildChecklistInputs();
     document.querySelector('input[name="insp-status"][value="Layak"]').checked = true;
     document.getElementById("insp-catatan").value = "";
+    document.getElementById("insp-petugas").value =
+      unit.inspector && unit.inspector !== "-" ? unit.inspector : (currentAdmin ? currentAdmin.name : "");
 
     const todayStr = formatTimestamp(new Date()).slice(0, 10);
     document.getElementById("insp-nextcheck").value = addMonthsToDateStr(todayStr, 6);
@@ -1225,11 +1238,12 @@
 
     const getChk = (key) => {
       const checked = document.querySelector(`input[name="chk-${key}"]:checked`);
-      return checked ? checked.value : "Baik";
+      return checked ? checked.value : "OK";
     };
 
     const statusAkhir = document.querySelector('input[name="insp-status"]:checked').value;
     const catatan = document.getElementById("insp-catatan").value.trim() || "-";
+    const petugasVal = document.getElementById("insp-petugas").value.trim();
     const now = new Date();
     const nowStr = formatTimestamp(now);
     const todayStr = nowStr.slice(0, 10);
@@ -1238,7 +1252,7 @@
     const refillNextVal = refillLastVal ? addYearsToDateStr(refillLastVal, 5) : "";
     const hydroLastVal = document.getElementById("insp-hydro-last").value;
     const hydroNextVal = hydroLastVal ? addYearsToDateStr(hydroLastVal, 5) : "";
-    const inspectorName = currentAdmin ? currentAdmin.name : "Admin";
+    const inspectorName = petugasVal || (currentAdmin ? currentAdmin.name : "Admin");
 
     // Update master unit
     aparUnits[unitIdx].status = statusAkhir;
@@ -1255,7 +1269,7 @@
     aparUnits[unitIdx].inspector = inspectorName;
     saveUnits();
 
-    // Add to history
+    // Add to history (mapped cleanly to Supabase apar_history columns)
     const unit = aparUnits[unitIdx];
     const historyRecord = {
       id: "INSP-" + Date.now(),
@@ -1264,11 +1278,11 @@
       lokasi: unit.lokasi,
       noApk: unit.noApk,
       jenis: unit.jenis,
-      tekanan: getChk("tekanan"),
-      segelPin: getChk("segelPin"),
-      selangNozzle: getChk("selangNozzle"),
-      fisikTabung: getChk("fisikTabung"),
-      rambu: getChk("rambu"),
+      tekanan: `Pressure Gauge: ${getChk("pressureGauge")}`,
+      fisikTabung: `Fisik tabung: ${getChk("fisikTabung")}`,
+      segelPin: `Pin/segel: ${getChk("pinSegel")} | Segel nozzle: ${getChk("segelNozzle")}`,
+      selangNozzle: `Selang/hose: ${getChk("selangHose")} | Nozzle: ${getChk("nozzle")}`,
+      rambu: `CO2 -10%: ${getChk("co2Berat")} | Powder Gumpal: ${getChk("powderGumpal")} | Powder -10%: ${getChk("powderBerat")}`,
       statusAkhir,
       catatan,
       inspector: inspectorName,
