@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APAR-Track — Sistem Inspeksi & Monitoring APAR Berbasis Barcode</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Print styling: hanya cetak grid stiker barcode */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 12px !important;
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-sm p-6 sm:p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight">APAR-Track</h1>
+          <p class="text-xs text-slate-500">Sistem Inspeksi &amp; Monitoring APAR Berbasis Barcode</p>
+        </div>
+      </div>
+
+      <div class="mb-5 pb-4 border-b border-slate-100">
+        <h2 class="text-base font-semibold text-slate-800">Login Admin</h2>
+        <p class="text-sm text-slate-500 mt-0.5">Masuk menggunakan akun Admin K3 / HSE pabrik.</p>
+      </div>
+
+      <div id="login-scan-notice" class="hidden mb-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-sm font-medium"></div>
+
+      <div id="login-error" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-medium"></div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email Admin</label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            autocomplete="username"
+            placeholder="admin1@pabrik.com"
+            class="w-full px-3.5 py-2.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+          />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold rounded-lg text-base transition-colors cursor-pointer"
+        >
+          Masuk ke Sistem
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-200">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2.5">Pintasan Demo / Presentasi</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="btn-autofill-1"
+            class="py-2.5 px-3 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+          >
+            Isi Otomatis Admin 1
+          </button>
+          <button
+            type="button"
+            id="btn-autofill-2"
+            class="py-2.5 px-3 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+          >
+            Isi Otomatis Admin 2
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SCREEN ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">APAR-Track</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">Sistem Inspeksi &amp; Monitoring APAR Berbasis Barcode</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="current-admin-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            <span id="current-admin-name">Admin 1</span>
+          </span>
+
+          <button
+            type="button"
+            id="btn-reset-demo"
+            class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+            title="Kembalikan 10 data awal"
+          >
+            Reset Data Demo
+          </button>
+
+          <button
+            type="button"
+            id="btn-logout"
+            class="px-3 py-2 text-xs sm:text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer"
+          >
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-100 bg-white">
+        <button
+          type="button"
+          data-tab="master"
+          class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap cursor-pointer"
+        >
+          Master Data &amp; Barcode
+        </button>
+        <button
+          type="button"
+          data-tab="scan"
+          class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+        >
+          Scan Barcode
+        </button>
+        <button
+          type="button"
+          data-tab="history"
+          class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+        >
+          Riwayat Inspeksi
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-6">
+
+      <!-- ==================== TAB 1: MASTER DATA & BARCODE ==================== -->
+      <section id="tab-master" class="tab-panel space-y-5">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-xs font-medium text-slate-500">Total Unit APAR</p>
+            <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-xs font-medium text-emerald-700">Layak</p>
+            <p id="stat-layak" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-xs font-medium text-amber-700">Perlu Isi Ulang</p>
+            <p id="stat-refill" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-xs font-medium text-red-700">Rusak</p>
+            <p id="stat-rusak" class="text-2xl font-bold text-red-600 mt-1">0</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-xl p-4">
+            <p class="text-xs font-medium text-slate-500">Belum Diperiksa</p>
+            <p id="stat-belum" class="text-2xl font-bold text-slate-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Toolbar: Search, Filter & Action Buttons -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+              <div class="relative flex-1">
+                <input
+                  id="search-input"
+                  type="text"
+                  placeholder="Cari Kode Barcode, No APK, atau Lokasi..."
+                  class="w-full pl-9 pr-3.5 py-2.5 text-sm sm:text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                />
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <select
+                id="filter-status"
+                class="px-3.5 py-2.5 text-sm sm:text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="">Semua Status</option>
+                <option value="Layak">Layak</option>
+                <option value="Perlu Isi Ulang">Perlu Isi Ulang</option>
+                <option value="Rusak">Rusak</option>
+                <option value="Belum Diperiksa">Belum Diperiksa</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:flex gap-2.5">
+              <button
+                type="button"
+                id="btn-open-scan-tab"
+                class="px-4 py-2.5 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+              >
+                Scan Kamera
+              </button>
+              <button
+                type="button"
+                id="btn-print-all"
+                class="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+              >
+                Cetak Semua Barcode
+              </button>
+              <button
+                type="button"
+                id="btn-add-apar"
+                class="px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+              >
+                + Tambah APAR
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Table View (md and up) -->
+        <div class="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <th class="py-3.5 px-4">QR Code</th>
+                  <th class="py-3.5 px-4">Identitas Unit</th>
+                  <th class="py-3.5 px-4">Jenis &amp; Kapasitas</th>
+                  <th class="py-3.5 px-4">Expired</th>
+                  <th class="py-3.5 px-4">Status &amp; Cek Terakhir</th>
+                  <th class="py-3.5 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="apar-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Card View (below md) — tombol besar nyaman satu tangan -->
+        <div id="apar-card-list" class="md:hidden space-y-3"></div>
+
+        <div id="empty-apar-state" class="hidden bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
+          Tidak ada data APAR yang sesuai dengan pencarian.
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SCAN BARCODE ==================== -->
+      <section id="tab-scan" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          <!-- Camera Scanner Card -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Scan QR Code Kamera</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Arahkan kamera HP/laptop ke stiker QR Code APAR. Begitu terbaca, Form Pemeriksaan &amp; data unit terbuka otomatis.</p>
+          </div>
+
+            <div id="qr-reader-wrapper" class="bg-slate-100 border border-slate-200 rounded-xl overflow-hidden min-h-[260px] flex items-center justify-center">
+              <div id="qr-reader" class="w-full"></div>
+              <p id="scanner-placeholder" class="text-sm text-slate-500 p-6 text-center">
+                Kamera belum aktif. Tekan tombol di bawah untuk mulai memindai barcode.
+              </p>
+            </div>
+
+            <div id="scanner-error" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                id="btn-start-scan"
+                class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-base transition-colors cursor-pointer"
+              >
+                Aktifkan Kamera Scan
+              </button>
+              <button
+                type="button"
+                id="btn-stop-scan"
+                class="hidden flex-1 py-3 px-4 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-lg text-base transition-colors cursor-pointer"
+              >
+                Matikan Kamera
+              </button>
+            </div>
+          </div>
+
+          <!-- Manual Fallback & Quick Simulation -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Input Manual / Simulasi Cepat</h2>
+              <p class="text-sm text-slate-500 mt-0.5">Gunakan jika kamera tidak tersedia saat presentasi atau kondisi lapangan gelap.</p>
+            </div>
+
+            <form id="manual-scan-form" class="space-y-3">
+              <label for="manual-barcode-input" class="block text-sm font-medium text-slate-700">Masukkan Kode Barcode APAR</label>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="manual-barcode-input"
+                  type="text"
+                  placeholder="Contoh: APAR-KRW-003"
+                  class="flex-1 px-3.5 py-3 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase"
+                />
+                <button
+                  type="submit"
+                  class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-base transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Cek Unit
+                </button>
+              </div>
+              <p id="manual-scan-error" class="hidden text-sm text-red-600 font-medium"></p>
+            </form>
+
+            <div class="pt-4 border-t border-slate-200">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Pilih Unit Langsung (Simulasi Scan)</p>
+              <div id="quick-scan-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: RIWAYAT INSPEKSI ==================== -->
+      <section id="tab-history" class="tab-panel hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Riwayat Inspeksi APAR</h2>
+            <p class="text-sm text-slate-500">Log pemeriksaan yang tercatat otomatis beserta nama pemeriksa dan waktu.</p>
+          </div>
+          <button
+            type="button"
+            id="btn-export-csv"
+            class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm transition-colors cursor-pointer"
+          >
+            Ekspor CSV
+          </button>
+        </div>
+
+        <!-- Desktop History Table -->
+        <div class="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <th class="py-3.5 px-4">Waktu Cek</th>
+                  <th class="py-3.5 px-4">Kode &amp; Unit</th>
+                  <th class="py-3.5 px-4">Checklist Kondisi</th>
+                  <th class="py-3.5 px-4">Status Akhir</th>
+                  <th class="py-3.5 px-4">Pemeriksa</th>
+                  <th class="py-3.5 px-4">Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile History Cards -->
+        <div id="history-card-list" class="md:hidden space-y-3"></div>
+
+        <div id="empty-history-state" class="hidden bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
+          Belum ada riwayat inspeksi.
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT APAR ==================== -->
+  <div id="apar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-xl w-full max-w-lg shadow-lg p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 id="apar-modal-title" class="text-lg font-bold text-slate-900">Tambah Data APAR</h3>
+        <button type="button" id="btn-close-apar-modal" class="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer">✕</button>
+      </div>
+
+      <form id="apar-form" class="mt-4 space-y-3.5">
+        <input type="hidden" id="apar-edit-id" />
+
+        <div>
+          <label for="apar-kode" class="block text-sm font-medium text-slate-700 mb-1">Kode Barcode (Otomatis / Manual)</label>
+          <input id="apar-kode" type="text" required class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="apar-factory" class="block text-sm font-medium text-slate-700 mb-1">Factory</label>
+            <input id="apar-factory" type="text" required placeholder="Karawang" class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label for="apar-lokasi" class="block text-sm font-medium text-slate-700 mb-1">Lokasi</label>
+            <input id="apar-lokasi" type="text" required placeholder="P SILINDER" class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="apar-noapk" class="block text-sm font-medium text-slate-700 mb-1">No APK</label>
+            <input id="apar-noapk" type="text" required placeholder="Pers Sld -5" class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label for="apar-jenis" class="block text-sm font-medium text-slate-700 mb-1">Jenis APAR</label>
+            <select id="apar-jenis" required class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="POWDER">POWDER</option>
+              <option value="CO2">CO2</option>
+              <option value="FOAM">FOAM</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="apar-kapasitas" class="block text-sm font-medium text-slate-700 mb-1">Kapasitas</label>
+            <input id="apar-kapasitas" type="text" required placeholder="6 Kg" class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label for="apar-expired" class="block text-sm font-medium text-slate-700 mb-1">Expired Date</label>
+            <input id="apar-expired" type="date" required class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+        </div>
+
+        <div id="apar-form-error" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+
+        <div class="pt-3 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+          <button type="button" id="btn-cancel-apar-modal" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm cursor-pointer">
+            Simpan Data APAR
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FORM PEMERIKSAAN / INSPEKSI ==================== -->
+  <div id="inspection-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-xl w-full max-w-xl shadow-lg p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Form Pemeriksaan APAR</h3>
+          <p class="text-xs text-slate-500">Verifikasi kondisi unit dan simpan hasil inspeksi.</p>
+        </div>
+        <button type="button" id="btn-close-insp-modal" class="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer">✕</button>
+      </div>
+
+      <!-- Read-only Identitas APAR -->
+      <div class="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+        <div>
+          <span class="text-slate-500 block text-xs">Kode Barcode</span>
+          <strong id="insp-kode" class="text-slate-900 font-bold">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block text-xs">Factory</span>
+          <strong id="insp-factory" class="text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block text-xs">Lokasi</span>
+          <strong id="insp-lokasi" class="text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block text-xs">No APK</span>
+          <strong id="insp-noapk" class="text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block text-xs">Jenis</span>
+          <strong id="insp-jenis" class="text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block text-xs">Expired Date</span>
+          <strong id="insp-expired" class="text-slate-900">-</strong>
+        </div>
+      </div>
+
+      <form id="inspection-form" class="mt-4 space-y-4">
+        <input type="hidden" id="insp-target-kode" />
+
+        <!-- Checklist Kondisi (Tombol besar ramah HP) -->
+        <div class="space-y-2.5">
+          <p class="text-sm font-semibold text-slate-800">Checklist Kondisi Komponen</p>
+          <div id="checklist-container" class="space-y-2"></div>
+        </div>
+
+        <!-- Status Akhir -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-2">Status Akhir Unit</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="insp-status" value="Layak" class="peer sr-only" checked />
+              <div class="py-3 px-3 text-center text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition-colors">
+                Layak
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="insp-status" value="Perlu Isi Ulang" class="peer sr-only" />
+              <div class="py-3 px-3 text-center text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition-colors">
+                Perlu Isi Ulang
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="insp-status" value="Rusak" class="peer sr-only" />
+              <div class="py-3 px-3 text-center text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 transition-colors">
+                Rusak
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Catatan Opsional -->
+        <div>
+          <label for="insp-catatan" class="block text-sm font-medium text-slate-700 mb-1">Catatan (Opsional)</label>
+          <textarea id="insp-catatan" rows="2" placeholder="Tambahkan catatan temuan jika ada..." class="w-full px-3.5 py-2 text-sm sm:text-base border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+        </div>
+
+        <div class="pt-2 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+          <button type="button" id="btn-cancel-insp-modal" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-base cursor-pointer">
+            Simpan Hasil Inspeksi
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CETAK SEMUA BARCODE ==================== -->
+  <div id="print-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-xl w-full max-w-5xl shadow-lg p-5 sm:p-6 my-auto max-h-[90vh] flex flex-col">
+      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Cetak Semua Stiker Barcode APAR</h3>
+          <p class="text-xs sm:text-sm text-slate-500">Siap dicetak atau di-scan langsung dari layar laptop menggunakan kamera HP saat demo.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="btn-do-print" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm cursor-pointer">
+            Print / Cetak Stiker
+          </button>
+          <button type="button" id="btn-close-print-modal" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm cursor-pointer">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <div id="print-area" class="mt-4 overflow-y-auto flex-1">
+        <div id="print-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-lg shadow-lg max-w-xs"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
