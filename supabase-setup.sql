@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS apar_history (
 );
 
 -- Aktifkan akses publik (anon) untuk demo presentasi
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.apar_units TO anon, authenticated;
+GRANT ALL ON TABLE public.apar_history TO anon, authenticated;
+
 ALTER TABLE apar_units ENABLE ROW LEVEL SECURITY;
 ALTER TABLE apar_history ENABLE ROW LEVEL SECURITY;
 
