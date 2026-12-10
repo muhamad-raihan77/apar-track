@@ -26,6 +26,7 @@
   let pendingScanKode = null;
 
   // DOM Elements
+  const publicScanScreen = document.getElementById("public-scan-screen");
   const loginScreen = document.getElementById("login-screen");
   const appScreen = document.getElementById("app-screen");
   const loginForm = document.getElementById("login-form");
@@ -426,9 +427,54 @@
     }
   }
 
+  async function showPublicScanView(kodeInput) {
+    await syncFromCloud();
+    const normalized = String(kodeInput || "").trim().toUpperCase();
+    const unit = aparUnits.find((u) => u.kode.toUpperCase() === normalized);
+
+    const card = document.getElementById("public-scan-card");
+    const notFound = document.getElementById("public-scan-not-found");
+
+    if (!unit) {
+      card.classList.add("hidden");
+      notFound.classList.remove("hidden");
+    } else {
+      notFound.classList.add("hidden");
+      card.classList.remove("hidden");
+      document.getElementById("pub-kode").textContent = unit.kode;
+      document.getElementById("pub-noapk").textContent = unit.noApk;
+      document.getElementById("pub-lokasi").textContent = unit.lokasi;
+      document.getElementById("pub-factory").textContent = unit.factory;
+      document.getElementById("pub-jenis").textContent = unit.jenis;
+      document.getElementById("pub-kapasitas").textContent = unit.kapasitas;
+      document.getElementById("pub-expired").textContent = unit.expiredDate;
+      document.getElementById("pub-lastcheck").textContent = unit.lastCheck;
+      document.getElementById("pub-inspector").textContent = unit.inspector;
+
+      const statusEl = document.getElementById("pub-status");
+      statusEl.textContent = unit.status;
+      statusEl.className = `px-3 py-1 text-xs font-semibold rounded-full border shrink-0 ${getStatusBadgeClass(unit.status)}`;
+    }
+
+    loginScreen.classList.add("hidden");
+    appScreen.classList.add("hidden");
+    publicScanScreen.classList.remove("hidden");
+  }
+
+  document.getElementById("btn-public-to-login").addEventListener("click", () => {
+    publicScanScreen.classList.add("hidden");
+    loginScreen.classList.remove("hidden");
+    const loginScanNotice = document.getElementById("login-scan-notice");
+    if (pendingScanKode && loginScanNotice) {
+      loginScanNotice.textContent = `Unit ${pendingScanKode} terdeteksi dari QR Code. Silakan login untuk edit / inspeksi.`;
+      loginScanNotice.classList.remove("hidden");
+    }
+  });
+
   async function updateAuthUI() {
     const loginScanNotice = document.getElementById("login-scan-notice");
     if (currentAdmin) {
+      publicScanScreen.classList.add("hidden");
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
       if (loginScanNotice) loginScanNotice.classList.add("hidden");
@@ -436,13 +482,12 @@
       renderAll();
       await syncFromCloud();
       handlePendingScanAfterAuth();
+    } else if (pendingScanKode) {
+      await showPublicScanView(pendingScanKode);
     } else {
+      publicScanScreen.classList.add("hidden");
       appScreen.classList.add("hidden");
       loginScreen.classList.remove("hidden");
-      if (pendingScanKode && loginScanNotice) {
-        loginScanNotice.textContent = `Unit ${pendingScanKode} terdeteksi dari QR Code. Silakan login untuk membuka Form Pemeriksaan.`;
-        loginScanNotice.classList.remove("hidden");
-      }
     }
   }
 
