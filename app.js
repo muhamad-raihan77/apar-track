@@ -6,8 +6,13 @@
   const STORAGE_KEYS = {
     UNITS: "apar_track_units",
     HISTORY: "apar_track_history",
-    SESSION: "apar_track_session"
+    SESSION: "apar_track_session",
+    RATE_LIMIT: "apar_track_login_rl"
   };
+
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCK_DURATION_MS = 60000;
+  let rateLimitTimer = null;
 
   const CHECKLIST_ITEMS = [
     { key: "pressureGauge", label: "Pressure Gauge (indikator tekanan)" },
@@ -103,7 +108,11 @@
     }
 
     const rawSession = localStorage.getItem(STORAGE_KEYS.SESSION);
-    currentAdmin = safeParseJson(rawSession, null);
+    const parsedSession = safeParseJson(rawSession, null);
+    currentAdmin = isSessionValid(parsedSession) ? parsedSession : null;
+    if (!currentAdmin && rawSession) {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+    }
   }
 
   function saveUnits() {
@@ -332,6 +341,37 @@
     }
   }
 
+  function sanitizeInput(str) {
+    return String(str ?? "")
+      .replace(/<[^>]*>/g, "")
+      .replace(/javascript\s*:/gi, "")
+      .replace(/on\w+\s*=/gi, "")
+      .trim();
+  }
+
+  function isSessionValid(sessionObj = currentAdmin) {
+    if (!sessionObj || typeof sessionObj !== "object" || !sessionObj.email) {
+      return false;
+    }
+    return ADMIN_ACCOUNTS.some(
+      (acc) => acc.email.toLowerCase() === String(sessionObj.email).toLowerCase()
+    );
+  }
+
+  function requireAuth() {
+    if (isSessionValid()) return true;
+    currentAdmin = null;
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
+    aparModal.classList.add("hidden");
+    inspectionModal.classList.add("hidden");
+    printModal.classList.add("hidden");
+    appScreen.classList.add("hidden");
+    publicScanScreen.classList.add("hidden");
+    loginScreen.classList.remove("hidden");
+    showToast("Sesi tidak valid atau berakhir. Silakan login kembali.");
+    return false;
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -498,9 +538,56 @@
     }
   });
 
+  function getRateLimitState() {
+    const state = safeParseJson(localStorage.getItem(STORAGE_KEYS.RATE_LIMIT), null);
+    if (!state || typeof state !== "object") {
+      return { attempts: 0, lockUntil: 0 };
+    }
+    return {
+      attempts: Number(state.attempts) || 0,
+      lockUntil: Number(state.lockUntil) || 0
+    };
+  }
+
+  function saveRateLimitState(state) {
+    localStorage.setItem(STORAGE_KEYS.RATE_LIMIT, JSON.stringify(state));
+  }
+
+  function applyRateLimitUI() {
+    const btnLoginSubmit = document.getElementById("btn-login-submit");
+    if (!btnLoginSubmit) return;
+
+    clearInterval(rateLimitTimer);
+    const updateCountdown = () => {
+      const state = getRateLimitState();
+      const remainingMs = state.lockUntil - Date.now();
+      if (remainingMs > 0) {
+        const secs = Math.ceil(remainingMs / 1000);
+        btnLoginSubmit.disabled = true;
+        loginError.textContent = `Terlalu banyak percobaan login gagal. Coba lagi dalam ${secs} detik.`;
+        loginError.classList.remove("hidden");
+        return true;
+      }
+      if (state.lockUntil > 0) {
+        saveRateLimitState({ attempts: 0, lockUntil: 0 });
+        loginError.classList.add("hidden");
+      }
+      btnLoginSubmit.disabled = false;
+      return false;
+    };
+
+    if (updateCountdown()) {
+      rateLimitTimer = setInterval(() => {
+        if (!updateCountdown()) {
+          clearInterval(rateLimitTimer);
+        }
+      }, 1000);
+    }
+  }
+
   async function updateAuthUI() {
     const loginScanNotice = document.getElementById("login-scan-notice");
-    if (currentAdmin) {
+    if (isSessionValid()) {
       publicScanScreen.classList.add("hidden");
       loginScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
@@ -515,24 +602,19 @@
       publicScanScreen.classList.add("hidden");
       appScreen.classList.add("hidden");
       loginScreen.classList.remove("hidden");
+      applyRateLimitUI();
     }
   }
 
-  document.getElementById("btn-autofill-1").addEventListener("click", () => {
-    loginEmail.value = ADMIN_ACCOUNTS[0].email;
-    loginPassword.value = ADMIN_ACCOUNTS[0].password;
-    loginError.classList.add("hidden");
-  });
-
-  document.getElementById("btn-autofill-2").addEventListener("click", () => {
-    loginEmail.value = ADMIN_ACCOUNTS[1].email;
-    loginPassword.value = ADMIN_ACCOUNTS[1].password;
-    loginError.classList.add("hidden");
-  });
-
   loginForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const email = loginEmail.value.trim().toLowerCase();
+    const rl = getRateLimitState();
+    if (rl.lockUntil > Date.now()) {
+      applyRateLimitUI();
+      return;
+    }
+
+    const email = sanitizeInput(loginEmail.value).toLowerCase();
     const password = loginPassword.value;
 
     const matched = ADMIN_ACCOUNTS.find(
@@ -540,11 +622,21 @@
     );
 
     if (!matched) {
-      loginError.textContent = "Email atau password salah. Hanya Admin 1 dan Admin 2 yang memiliki akses.";
-      loginError.classList.remove("hidden");
+      const nextAttempts = rl.attempts + 1;
+      if (nextAttempts >= MAX_LOGIN_ATTEMPTS) {
+        saveRateLimitState({ attempts: nextAttempts, lockUntil: Date.now() + LOCK_DURATION_MS });
+        applyRateLimitUI();
+      } else {
+        saveRateLimitState({ attempts: nextAttempts, lockUntil: 0 });
+        const sisa = MAX_LOGIN_ATTEMPTS - nextAttempts;
+        loginError.textContent = `Email atau password salah. Sisa percobaan: ${sisa}x.`;
+        loginError.classList.remove("hidden");
+      }
       return;
     }
 
+    saveRateLimitState({ attempts: 0, lockUntil: 0 });
+    clearInterval(rateLimitTimer);
     loginError.classList.add("hidden");
     currentAdmin = { email: matched.email, name: matched.name };
     localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentAdmin));
@@ -561,9 +653,10 @@
   });
 
   document.getElementById("btn-sync-data").addEventListener("click", async () => {
+    if (!requireAuth()) return;
     if (!isCloudEnabled()) {
       renderAll();
-      showToast("Data lokal diperbarui. (Isi SUPABASE_CONFIG di data.js untuk sinkron antar HP & Laptop)");
+      showToast("Data lokal diperbarui. (Isi Environment Variables SUPABASE_URL & ANON_KEY di Vercel untuk sinkronisasi cloud)");
       return;
     }
     await syncFromCloud();
@@ -571,6 +664,7 @@
   });
 
   document.getElementById("btn-reset-demo").addEventListener("click", async () => {
+    if (!requireAuth()) return;
     if (!confirm("Kembalikan semua data ke 10 data awal demo? Perubahan saat ini akan direset.")) {
       return;
     }
@@ -586,6 +680,7 @@
   // ==================== TABS ====================
 
   function switchTab(tabName) {
+    if (!requireAuth()) return;
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       const active = btn.dataset.tab === tabName;
       btn.classList.toggle("border-blue-600", active);
@@ -891,6 +986,7 @@
   document.getElementById("insp-hydro-last").addEventListener("input", syncInspModalAutoDates);
 
   function openAparModal(unit = null) {
+    if (!requireAuth()) return;
     aparFormError.classList.add("hidden");
     aparForm.reset();
 
@@ -935,21 +1031,22 @@
 
   aparForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const editId = document.getElementById("apar-edit-id").value.trim();
-    const kode = document.getElementById("apar-kode").value.trim().toUpperCase();
-    const factory = document.getElementById("apar-factory").value.trim();
-    const lokasi = document.getElementById("apar-lokasi").value.trim();
-    const noApk = document.getElementById("apar-noapk").value.trim();
-    const jenis = document.getElementById("apar-jenis").value;
-    const kapasitas = document.getElementById("apar-kapasitas").value.trim();
-    const expiredDate = document.getElementById("apar-expired").value;
-    const lastCheckDate = document.getElementById("apar-lastcheck").value;
+    if (!requireAuth()) return;
+    const editId = sanitizeInput(document.getElementById("apar-edit-id").value);
+    const kode = sanitizeInput(document.getElementById("apar-kode").value).toUpperCase();
+    const factory = sanitizeInput(document.getElementById("apar-factory").value);
+    const lokasi = sanitizeInput(document.getElementById("apar-lokasi").value);
+    const noApk = sanitizeInput(document.getElementById("apar-noapk").value);
+    const jenis = sanitizeInput(document.getElementById("apar-jenis").value);
+    const kapasitas = sanitizeInput(document.getElementById("apar-kapasitas").value);
+    const expiredDate = sanitizeInput(document.getElementById("apar-expired").value);
+    const lastCheckDate = sanitizeInput(document.getElementById("apar-lastcheck").value);
     const nextCheck = lastCheckDate ? addMonthsToDateStr(lastCheckDate, 6) : "-";
-    const refillTerakhir = document.getElementById("apar-refill-last").value || "-";
+    const refillTerakhir = sanitizeInput(document.getElementById("apar-refill-last").value) || "-";
     const refillSelanjutnya = refillTerakhir !== "-" ? addYearsToDateStr(refillTerakhir, 5) : "-";
-    const hydrotestTerakhir = document.getElementById("apar-hydro-last").value || "-";
+    const hydrotestTerakhir = sanitizeInput(document.getElementById("apar-hydro-last").value) || "-";
     const hydrotestSelanjutnya = hydrotestTerakhir !== "-" ? addYearsToDateStr(hydrotestTerakhir, 5) : "-";
-    const petugasInput = document.getElementById("apar-petugas").value.trim();
+    const petugasInput = sanitizeInput(document.getElementById("apar-petugas").value);
 
     const duplicate = aparUnits.find(
       (u) => u.kode.toUpperCase() === kode && u.id !== editId
@@ -1085,6 +1182,7 @@
 
   // Event delegation for Table & Mobile Card actions
   function handleUnitAction(e) {
+    if (!requireAuth()) return;
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
 
@@ -1190,7 +1288,8 @@
   }
 
   function openInspectionModal(kodeInput) {
-    const normalized = String(kodeInput || "").trim().toUpperCase();
+    if (!requireAuth()) return false;
+    const normalized = sanitizeInput(kodeInput).toUpperCase();
     const unit = aparUnits.find((u) => u.kode.toUpperCase() === normalized);
 
     if (!unit) {
@@ -1232,7 +1331,8 @@
 
   inspectionForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const kode = document.getElementById("insp-target-kode").value;
+    if (!requireAuth()) return;
+    const kode = sanitizeInput(document.getElementById("insp-target-kode").value);
     const unitIdx = aparUnits.findIndex((u) => u.kode === kode);
     if (unitIdx === -1) return;
 
@@ -1241,9 +1341,9 @@
       return checked ? checked.value : "OK";
     };
 
-    const statusAkhir = document.querySelector('input[name="insp-status"]:checked').value;
-    const catatan = document.getElementById("insp-catatan").value.trim() || "-";
-    const petugasVal = document.getElementById("insp-petugas").value.trim();
+    const statusAkhir = sanitizeInput(document.querySelector('input[name="insp-status"]:checked').value);
+    const catatan = sanitizeInput(document.getElementById("insp-catatan").value) || "-";
+    const petugasVal = sanitizeInput(document.getElementById("insp-petugas").value);
     const now = new Date();
     const nowStr = formatTimestamp(now);
     const todayStr = nowStr.slice(0, 10);
@@ -1373,8 +1473,9 @@
 
   manualScanForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!requireAuth()) return;
     manualScanError.classList.add("hidden");
-    const code = manualBarcodeInput.value.trim().toUpperCase();
+    const code = sanitizeInput(manualBarcodeInput.value).toUpperCase();
     if (!code) return;
 
     const found = openInspectionModal(code);
@@ -1389,6 +1490,7 @@
   // ==================== EXPORT CSV ====================
 
   document.getElementById("btn-export-csv").addEventListener("click", () => {
+    if (!requireAuth()) return;
     if (inspectionHistory.length === 0) {
       showToast("Belum ada data riwayat untuk diekspor.");
       return;

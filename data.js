@@ -1,22 +1,16 @@
-// data.js — Konfigurasi database, data awal & akun admin untuk APAR-Track
+// data.js — Konfigurasi environment, data awal & akun admin untuk APAR-Track
 
-// Opsional: Isi URL & Anon Key Supabase jika ingin database sinkron antar Laptop, Android & iPhone.
-// Jika dibiarkan kosong (""), aplikasi otomatis menggunakan localStorage browser.
+// Mengambil konfigurasi dari env.js (diisi dari Environment Variables Vercel: SUPABASE_URL & ANON_KEY).
 const SUPABASE_CONFIG = {
-  url: "https://REDACTED_REF.supabase.co",
-  anonKey: "REDACTED_KEY"
+  url: (window.__ENV__ && window.__ENV__.SUPABASE_URL) || "",
+  anonKey: (window.__ENV__ && window.__ENV__.ANON_KEY) || ""
 };
 
 const ADMIN_ACCOUNTS = [
   {
-    email: "admin1@pabrik.com",
-    password: "admin123",
-    name: "Admin 1"
-  },
-  {
-    email: "admin2@pabrik.com",
-    password: "admin123",
-    name: "Admin 2"
+    email: "admin@pabrik.com",
+    password: "admin@123#",
+    name: "Admin"
   }
 ];
 

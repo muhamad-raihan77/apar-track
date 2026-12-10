@@ -1,0 +1,23 @@
+{
+  "buildCommand": "node -e \"const fs=require('fs');fs.writeFileSync('env.js','window.__ENV__='+JSON.stringify({SUPABASE_URL:process.env.SUPABASE_URL||'',ANON_KEY:process.env.ANON_KEY||''})+';\\n');\"",
+  "outputDirectory": ".",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}
