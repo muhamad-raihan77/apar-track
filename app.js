@@ -533,6 +533,16 @@
     updateAuthUI();
   });
 
+  document.getElementById("btn-sync-data").addEventListener("click", async () => {
+    if (!isCloudEnabled()) {
+      renderAll();
+      showToast("Data lokal diperbarui. (Isi SUPABASE_CONFIG di data.js untuk sinkron antar HP & Laptop)");
+      return;
+    }
+    await syncFromCloud();
+    showToast("Data berhasil disinkronkan dengan database cloud.");
+  });
+
   document.getElementById("btn-reset-demo").addEventListener("click", async () => {
     if (!confirm("Kembalikan semua data ke 10 data awal demo? Perubahan saat ini akan direset.")) {
       return;
@@ -648,7 +658,10 @@
         <td class="py-3 px-4 align-middle text-right">
           <div class="inline-flex items-center gap-1.5">
             <button type="button" data-action="inspect" data-id="${escapeHtml(unit.id)}" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer">
-              Simulasi Scan / Cek
+              Cek / Scan
+            </button>
+            <button type="button" data-action="download-qr" data-id="${escapeHtml(unit.id)}" class="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer">
+              Download QR
             </button>
             <button type="button" data-action="edit" data-id="${escapeHtml(unit.id)}" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
               Edit
@@ -661,9 +674,9 @@
       `;
       aparTableBody.appendChild(tr);
 
-      // Mobile Card (besar & nyaman satu tangan)
+      // Mobile Slide Card (geser kiri/kanan, nyaman portrait & landscape/miring)
       const card = document.createElement("div");
-      card.className = "bg-white border border-slate-200 rounded-xl p-4 space-y-3";
+      card.className = "min-w-[86%] sm:min-w-[62%] snap-center shrink-0 bg-white border border-slate-200 rounded-xl p-4 space-y-3";
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -703,11 +716,14 @@
           <button type="button" data-action="inspect" data-id="${escapeHtml(unit.id)}" class="w-full py-3 px-4 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer">
             Simulasi Scan / Cek Unit
           </button>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-action="edit" data-id="${escapeHtml(unit.id)}" class="py-2.5 px-3 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
-              Edit Data
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-action="download-qr" data-id="${escapeHtml(unit.id)}" class="py-2.5 px-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer">
+              Download QR
             </button>
-            <button type="button" data-action="delete" data-id="${escapeHtml(unit.id)}" class="py-2.5 px-3 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer">
+            <button type="button" data-action="edit" data-id="${escapeHtml(unit.id)}" class="py-2.5 px-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+              Edit
+            </button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(unit.id)}" class="py-2.5 px-2 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer">
               Hapus
             </button>
           </div>
@@ -903,6 +919,72 @@
     renderAll();
   });
 
+  function downloadUnitQrPng(unit) {
+    if (typeof QRCode === "undefined") {
+      showToast("Library QR belum siap.");
+      return;
+    }
+
+    const tempDiv = document.createElement("div");
+    tempDiv.style.position = "fixed";
+    tempDiv.style.left = "-9999px";
+    document.body.appendChild(tempDiv);
+
+    new QRCode(tempDiv, {
+      text: buildQrPayload(unit.kode),
+      width: 240,
+      height: 240,
+      colorDark: "#0F172A",
+      colorLight: "#FFFFFF",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    const sourceCanvas = tempDiv.querySelector("canvas");
+    if (!sourceCanvas) {
+      document.body.removeChild(tempDiv);
+      showToast("Gagal membuat file QR.");
+      return;
+    }
+
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = 300;
+    outCanvas.height = 355;
+    const ctx = outCanvas.getContext("2d");
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, outCanvas.width - 8, outCanvas.height - 8);
+
+    ctx.drawImage(sourceCanvas, 30, 22, 240, 240);
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 18px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(unit.kode, 150, 290);
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "14px Arial, sans-serif";
+    ctx.fillText(`${unit.noApk} • ${unit.lokasi}`, 150, 316);
+
+    ctx.fillStyle = "#64748B";
+    ctx.font = "12px Arial, sans-serif";
+    ctx.fillText(`${unit.jenis} (${unit.kapasitas}) • Exp: ${unit.expiredDate}`, 150, 338);
+
+    const pngUrl = outCanvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = pngUrl;
+    link.download = `QR-${unit.kode}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    document.body.removeChild(tempDiv);
+
+    showToast(`QR Code ${unit.kode} berhasil diunduh.`);
+  }
+
   // Event delegation for Table & Mobile Card actions
   function handleUnitAction(e) {
     const btn = e.target.closest("button[data-action]");
@@ -915,6 +997,8 @@
 
     if (action === "inspect") {
       openInspectionModal(unit.kode);
+    } else if (action === "download-qr") {
+      downloadUnitQrPng(unit);
     } else if (action === "edit") {
       openAparModal(unit);
     } else if (action === "delete") {
@@ -950,6 +1034,9 @@
           <div class="text-xs font-bold text-slate-900 mt-1.5">${escapeHtml(unit.kode)}</div>
         </div>
         <div class="text-[11px] text-slate-500">Exp: ${escapeHtml(unit.expiredDate)}</div>
+        <button type="button" data-download-id="${escapeHtml(unit.id)}" class="no-print mt-2 w-full py-1.5 px-3 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer">
+          Download PNG
+        </button>
       `;
       printGrid.appendChild(card);
     });
@@ -967,6 +1054,13 @@
 
   document.getElementById("btn-close-print-modal").addEventListener("click", () => {
     printModal.classList.add("hidden");
+  });
+
+  printGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-download-id]");
+    if (!btn) return;
+    const unit = aparUnits.find((u) => u.id === btn.dataset.downloadId);
+    if (unit) downloadUnitQrPng(unit);
   });
 
   // ==================== FORM PEMERIKSAAN / INSPEKSI ====================

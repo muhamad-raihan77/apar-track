@@ -222,6 +222,15 @@
 
           <button
             type="button"
+            id="btn-sync-data"
+            class="px-3 py-2 text-xs sm:text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+            title="Sinkronkan data terbaru"
+          >
+            Sinkron
+          </button>
+
+          <button
+            type="button"
             id="btn-reset-demo"
             class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
             title="Kembalikan 10 data awal"
@@ -367,8 +376,11 @@
           </div>
         </div>
 
-        <!-- Mobile Card View (below md) — tombol besar nyaman satu tangan -->
-        <div id="apar-card-list" class="md:hidden space-y-3"></div>
+        <!-- Mobile Slide View (below md) — geser kanan/kiri seperti slide, nyaman portrait & landscape -->
+        <div class="md:hidden space-y-2">
+          <p class="text-xs font-medium text-slate-500 px-1">Geser ke kanan/kiri untuk melihat unit APAR lainnya &rarr;</p>
+          <div id="apar-card-list" class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-3 -mx-1 px-1"></div>
+        </div>
 
         <div id="empty-apar-state" class="hidden bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
           Tidak ada data APAR yang sesuai dengan pencarian.
