@@ -1172,7 +1172,7 @@
 
     ctx.fillStyle = "#64748B";
     ctx.font = "12px Arial, sans-serif";
-    ctx.fillText(`${unit.jenis} (${unit.kapasitas}) • Exp: ${unit.expiredDate}`, 150, 338);
+    ctx.fillText(`${unit.jenis} (${unit.kapasitas})`, 150, 338);
 
     const pngUrl = outCanvas.toDataURL("image/png");
     const link = document.createElement("a");
