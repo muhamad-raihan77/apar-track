@@ -420,11 +420,18 @@
     }
   }
 
+  // Domain publik produksi. URL preview/branch Vercel dilindungi login,
+  // sehingga QR selalu diarahkan ke domain produksi agar hasil scan tidak meminta login.
+  const PUBLIC_APP_BASE_URL = "https://apar-track.vercel.app";
+
   function buildQrPayload(code) {
-    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-      return `${window.location.origin}${window.location.pathname}?scan=${encodeURIComponent(code)}`;
-    }
-    return code;
+    const localBase =
+      window.location.protocol === "http:" || window.location.protocol === "https:"
+        ? `${window.location.origin}${window.location.pathname}`
+        : "";
+    const base = PUBLIC_APP_BASE_URL || localBase;
+    if (!base) return code;
+    return `${base}${base.includes("?") ? "&" : "?"}scan=${encodeURIComponent(code)}`;
   }
 
   function extractAparCode(rawText) {
