@@ -492,8 +492,7 @@
 
   async function showPublicScanView(kodeInput) {
     await syncFromCloud();
-    const normalized = String(kodeInput || "").trim().toUpperCase();
-    const unit = aparUnits.find((u) => u.kode.toUpperCase() === normalized);
+    const unit = findUnitByScanKey(kodeInput);
 
     const card = document.getElementById("public-scan-card");
     const notFound = document.getElementById("public-scan-not-found");
@@ -758,7 +757,7 @@
       tr.innerHTML = `
         <td class="py-3 px-4 align-middle">
           <div class="inline-flex flex-col items-center bg-white border border-slate-200 rounded-lg p-2">
-            <div class="qr-box" data-size="76" data-code="${escapeHtml(unit.kode)}"></div>
+            <div class="qr-box" data-size="76" data-code="${escapeHtml(unit.id)}"></div>
             <span class="text-[11px] font-bold text-slate-800 mt-1.5 tracking-tight">${escapeHtml(unit.kode)}</span>
           </div>
         </td>
@@ -810,7 +809,7 @@
         </div>
 
         <div class="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-lg p-3">
-          <div class="qr-box" data-size="112" data-code="${escapeHtml(unit.kode)}"></div>
+          <div class="qr-box" data-size="112" data-code="${escapeHtml(unit.id)}"></div>
           <span class="text-xs font-bold text-slate-800 mt-2">${escapeHtml(unit.kode)}</span>
         </div>
 
@@ -873,7 +872,7 @@
         <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(unit.noApk)}</div>
         <div class="text-xs text-slate-500 truncate">${escapeHtml(unit.lokasi)}</div>
       `;
-      btn.addEventListener("click", () => openInspectionModal(unit.kode));
+      btn.addEventListener("click", () => openInspectionModal(unit.id));
       quickScanList.appendChild(btn);
     });
   }
@@ -1126,7 +1125,7 @@
     document.body.appendChild(tempDiv);
 
     new QRCode(tempDiv, {
-      text: buildQrPayload(unit.kode),
+      text: buildQrPayload(unit.id),
       width: 240,
       height: 240,
       colorDark: "#0F172A",
@@ -1192,7 +1191,7 @@
     if (!unit) return;
 
     if (action === "inspect") {
-      openInspectionModal(unit.kode);
+      openInspectionModal(unit.id);
     } else if (action === "download-qr") {
       downloadUnitQrPng(unit);
     } else if (action === "edit") {
@@ -1226,7 +1225,7 @@
         <div class="text-sm font-bold text-blue-700">${escapeHtml(unit.noApk)}</div>
         <div class="text-xs text-slate-600">${escapeHtml(unit.lokasi)} &bull; ${escapeHtml(unit.jenis)} (${escapeHtml(unit.kapasitas)})</div>
         <div class="flex flex-col items-center justify-center py-2">
-          <div class="print-qr-box" data-code="${escapeHtml(unit.kode)}"></div>
+          <div class="print-qr-box" data-code="${escapeHtml(unit.id)}"></div>
           <div class="text-xs font-bold text-slate-900 mt-1.5">${escapeHtml(unit.kode)}</div>
         </div>
         <div class="text-[11px] text-slate-500">Exp: ${escapeHtml(unit.expiredDate)}</div>
@@ -1287,10 +1286,21 @@
     });
   }
 
+  // Cari unit dari hasil scan: utamakan `id` (kunci permanen yang tidak berubah
+  // saat data diedit), lalu fallback ke `kode` agar QR lama tetap terhubung.
+  function findUnitByScanKey(rawKey) {
+    const key = String(rawKey || "").trim().toUpperCase();
+    if (!key) return null;
+    return (
+      aparUnits.find((u) => String(u.id).toUpperCase() === key) ||
+      aparUnits.find((u) => String(u.kode).toUpperCase() === key) ||
+      null
+    );
+  }
+
   function openInspectionModal(kodeInput) {
     if (!requireAuth()) return false;
-    const normalized = sanitizeInput(kodeInput).toUpperCase();
-    const unit = aparUnits.find((u) => u.kode.toUpperCase() === normalized);
+    const unit = findUnitByScanKey(kodeInput);
 
     if (!unit) {
       return false;
