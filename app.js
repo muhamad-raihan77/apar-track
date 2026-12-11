@@ -820,7 +820,7 @@
           <span class="text-xs font-bold text-slate-800 mt-2">${escapeHtml(unit.kode)}</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg">
+        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg">
           <div>
             <span class="text-slate-500 block">Jenis</span>
             <strong class="text-slate-800">${escapeHtml(unit.jenis)}</strong>
@@ -828,10 +828,6 @@
           <div>
             <span class="text-slate-500 block">Kapasitas</span>
             <strong class="text-slate-800">${escapeHtml(unit.kapasitas)}</strong>
-          </div>
-          <div>
-            <span class="text-slate-500 block">Expired</span>
-            <strong class="text-slate-800">${escapeHtml(unit.expiredDate)}</strong>
           </div>
         </div>
 
@@ -1235,7 +1231,6 @@
           <div class="print-qr-box" data-code="${escapeHtml(unit.id)}"></div>
           <div class="text-xs font-bold text-slate-900 mt-1.5">${escapeHtml(unit.kode)}</div>
         </div>
-        <div class="text-[11px] text-slate-500">Exp: ${escapeHtml(unit.expiredDate)}</div>
         <button type="button" data-download-id="${escapeHtml(unit.id)}" class="no-print mt-2 w-full py-1.5 px-3 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer">
           Download PNG
         </button>
