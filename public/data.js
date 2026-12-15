@@ -1,6 +1,6 @@
 // data.js — Konfigurasi environment, data awal & akun admin untuk APAR-Track
 
-// Mengambil konfigurasi dari env.js (diisi dari Environment Variables Vercel: SUPABASE_URL & ANON_KEY).
+// Mengambil konfigurasi dari window.__ENV__ (diisi .env.local via app/legacy-app.jsx).
 const SUPABASE_CONFIG = {
   url: (window.__ENV__ && window.__ENV__.SUPABASE_URL) || "",
   anonKey: (window.__ENV__ && window.__ENV__.ANON_KEY) || ""

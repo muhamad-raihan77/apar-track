@@ -1,6 +1,12 @@
 .DS_Store
 Thumbs.db
+
+# Environment / kredensial rahasia
 .env
+.env.local
+.env*.local
+*.local
+
 *.log
 
 # Next.js
