@@ -72,9 +72,3 @@ index.html        # markup UI aplikasi (sumber tampilan)
 supabase-setup.sql
 ```
 
-## Keamanan
-- Kredensial hanya ada di `.env.local` (lokal, tidak ter-commit).
-- Key yang dipakai adalah **publishable/anon key** (memang untuk sisi klien).
-  Pastikan Row Level Security (RLS) di Supabase sudah diatur seperti `supabase-setup.sql`.
-
-lisensi
