@@ -77,4 +77,4 @@ supabase-setup.sql
 - Key yang dipakai adalah **publishable/anon key** (memang untuk sisi klien).
   Pastikan Row Level Security (RLS) di Supabase sudah diatur seperti `supabase-setup.sql`.
 
-lisensi by: Muhamad Raihan
+lisensi
