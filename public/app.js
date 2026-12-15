@@ -420,9 +420,11 @@
     }
   }
 
-  // Domain publik produksi. URL preview/branch Vercel dilindungi login,
-  // sehingga QR selalu diarahkan ke domain produksi agar hasil scan tidak meminta login.
-  const PUBLIC_APP_BASE_URL = "https://apar-track.vercel.app";
+  // Basis URL publik untuk isi QR Code. Kosong = memakai origin saat ini
+  // (mis. http://<IP-LAN>:3000 saat dev lokal). Isi window.__APP_BASE_URL__ di
+  // env.js bila aplikasi sudah di-hosting di domain tetap.
+  const PUBLIC_APP_BASE_URL =
+    (typeof window !== "undefined" && window.__APP_BASE_URL__) || "";
 
   function buildQrPayload(code) {
     const localBase =
